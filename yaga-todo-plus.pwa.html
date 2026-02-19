@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Избушка Яги — Колдовской Список Дел</title>
+
+  <style>
+    /* ============================
+       🧙‍♀️ ТЕМА — ИЗБУШКА ЯГИ (ЛЕС + ТУМАН)
+       Функционал 1:1 как в исходнике.
+       ============================ */
+
+    * { box-sizing: border-box; }
+
+    :root{
+      --bg1:#0b120d;
+      --bg2:#0e1a12;
+      --panel: rgba(18, 26, 20, .82);
+      --panel2: rgba(28, 40, 30, .55);
+      --gold:#e0b84f;
+      --gold2:#9b7a35;
+      --text:#f5e6c8;
+      --muted:#c9b07a;
+      --danger:#ef4444;
+      --ok:#4ade80;
+      --warn:#facc15;
+      --shadow: rgba(255, 200, 80, .20);
+    }
+
+    body{
+      margin:0;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      color: var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:start;
+      justify-content:center;
+      padding:40px 10px;
+      overflow-x:hidden;
+
+      /* Лесной фон без внешних картинок */
+      background:
+        radial-gradient(circle at 18% 20%, rgba(60,95,60,.45), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(120,90,20,.20), transparent 55%),
+        radial-gradient(circle at 40% 85%, rgba(40,80,55,.30), transparent 50%),
+        linear-gradient(180deg, var(--bg2), var(--bg1) 70%);
+    }
+
+    /* ТУМАН — два слоя */
+    .fog, .fog2{
+      position: fixed;
+      inset: -20%;
+      pointer-events:none;
+      z-index: 0;
+      opacity: .28;
+      filter: blur(1px);
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(closest-side at 10% 30%, rgba(255,255,255,.14), transparent 60%),
+        radial-gradient(closest-side at 35% 60%, rgba(255,255,255,.10), transparent 65%),
+        radial-gradient(closest-side at 70% 35%, rgba(255,255,255,.12), transparent 60%),
+        radial-gradient(closest-side at 90% 70%, rgba(255,255,255,.08), transparent 70%);
+      animation: fogMove 65s linear infinite;
+      transform: translate3d(0,0,0);
+    }
+
+    .fog2{
+      opacity: .18;
+      filter: blur(2px);
+      animation: fogMove2 95s linear infinite;
+      mix-blend-mode: lighten;
+    }
+
+    @keyframes fogMove{
+      0%   { transform: translateX(-6%) translateY(0%); }
+      50%  { transform: translateX(4%)  translateY(-2%); }
+      100% { transform: translateX(12%) translateY(0%); }
+    }
+
+    @keyframes fogMove2{
+      0%   { transform: translateX(10%) translateY(2%); }
+      50%  { transform: translateX(-4%) translateY(-1%); }
+      100% { transform: translateX(-14%) translateY(2%); }
+    }
+
+    /* Карточка приложения */
+    .wrap{
+      position: relative;
+      z-index: 2;
+
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      border: 1px solid rgba(224,184,79,.35);
+      box-shadow: 0 0 40px rgba(0,0,0,.35), 0 0 26px var(--shadow);
+      width: min(900px, 95vw);
+      padding: 26px 30px 34px;
+      animation: fadeInApp .7s ease forwards;
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    @keyframes fadeInApp{
+      to{ opacity:1; transform: translateY(0); }
+    }
+
+    h1{
+      text-align:center;
+      margin: 0 0 8px;
+      font-size: 30px;
+      color: var(--gold);
+      text-shadow: 0 0 10px rgba(255,200,80,.45);
+      letter-spacing: .4px;
+    }
+
+    p.hint{
+      text-align:center;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    /* Панель статистики */
+    .stats{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap: 14px 22px;
+      margin-bottom: 14px;
+      color: #e9d9b5;
+    }
+    .stats > div{
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(224,184,79,.20);
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+
+    /* Controls */
+    .controls{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    input[type="search"], select, button, input[type="file"], input[type="date"], input[type="text"]{
+      border: 1px solid rgba(224,184,79,.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 15px;
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+      outline: none;
+    }
+
+    /* ✅ Placeholder в поле "Какое поручение..." — белый */
+    #task-input::placeholder{ color:#ffffff; opacity: 1; }
+    #task-input::-webkit-input-placeholder{ color:#ffffff; opacity: 1; }
+    #task-input::-moz-placeholder{ color:#ffffff; opacity: 1; }
+    #task-input:-ms-input-placeholder{ color:#ffffff; opacity: 1; }
+    #task-input:-moz-placeholder{ color:#ffffff; opacity: 1; }
+
+    input[type="text"]::placeholder,
+    input[type="search"]::placeholder{
+      color: rgba(245,230,200,.72);
+    }
+
+    button{
+      cursor:pointer;
+      background: linear-gradient(135deg, rgba(224,184,79,.92), rgba(155,122,53,.92));
+      color: #1b1305;
+      font-weight: 700;
+      transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+      border: 1px solid rgba(255,230,150,.35);
+    }
+    button:hover{
+      transform: translateY(-1px);
+      box-shadow: 0 0 12px rgba(255,200,80,.35);
+      filter: brightness(1.04);
+    }
+    button:active{ transform: translateY(0); }
+
+    .row{
+      display:grid;
+      grid-template-columns: 1fr auto auto auto auto;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 720px){
+      .row{ grid-template-columns: 1fr 1fr; }
+      .row > *:nth-child(1){ grid-column: 1 / -1; }
+    }
+
+    /* List */
+    ul{ list-style:none; padding:0; margin-top: 14px; }
+
+    li{
+      display:grid;
+      grid-template-columns: auto auto 1fr auto auto;
+      align-items:center;
+      gap: 10px;
+      background: var(--panel2);
+      border: 1px solid rgba(224,184,79,.18);
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: taskFadeIn .35s forwards;
+    }
+
+    @keyframes taskFadeIn{ to{ opacity:1; transform: translateY(0); } }
+
+    li:hover{
+      box-shadow: 0 0 14px rgba(0,0,0,.22);
+      transform: translateY(-1px);
+    }
+
+    li.done span{
+      text-decoration: line-through;
+      opacity: .62;
+    }
+
+    li.overdue{
+      border-left: 4px solid var(--danger);
+    }
+
+    li.pinned{
+      background: rgba(224,184,79,.14);
+      border-color: rgba(224,184,79,.35);
+      box-shadow: 0 0 12px rgba(255,200,80,.14);
+    }
+
+    .priority-dot{ width: 10px; height: 10px; border-radius: 50%; }
+    .green{ background: var(--ok); }
+    .yellow{ background: var(--warn); }
+    .red{ background: var(--danger); }
+
+    .delete-btn, .pin-btn, .check-btn{
+      border:none;
+      background: transparent;
+      color: var(--text);
+      cursor:pointer;
+      font-size: 18px;
+      transition: transform .1s ease, filter .1s ease;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+    .delete-btn:hover, .pin-btn:hover, .check-btn:hover{
+      transform: scale(1.15);
+      filter: drop-shadow(0 0 6px rgba(255,200,80,.25));
+    }
+
+    .empty{
+      text-align:center;
+      color: rgba(245,230,200,.75);
+      margin-top: 16px;
+      padding: 12px 10px;
+      border: 1px dashed rgba(224,184,79,.25);
+      border-radius: 14px;
+      background: rgba(0,0,0,.10);
+    }
+
+    /* Массовые действия */
+    .bulk{
+      display:flex;
+      justify-content:center;
+      flex-wrap:wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input[type="file"]{ padding: 8px 10px; }
+  
+    /* ============================
+       📖 Мудрости Яги (Советы + Чаи)
+       ============================ */
+    .yaga-tabs{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap:10px;
+      margin: 10px 0 18px;
+    }
+    .yaga-content{
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(224,184,79,.3);
+      border-radius: 16px;
+      padding: 18px 18px;
+      min-height: 120px;
+      animation: fadeInYaga .35s ease;
+      line-height: 1.45;
+      color: rgba(245,230,200,.95);
+    }
+    .yaga-content .yaga-item{ margin: 0 0 8px; }
+    .yaga-content strong{ color: #e0b84f; }
+
+    @keyframes fadeInYaga{
+      from{ opacity:0; transform: translateY(10px); }
+      to{ opacity:1; transform: translateY(0); }
+    }
+
+  </style>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0e1a12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+</head>
+
+<body>
+  <!-- 🌫 Туман -->
+  <div class="fog"></div>
+  <div class="fog2"></div>
+
+  <main class="wrap">
+    <h1>🧙‍♀️ Избушка Яги — Колдовской Список Дел</h1>
+    <p class="hint">Полный фарш: дедлайны, закрепы, undo, CSV/JSON, горячие клавиши — и чуть-чуть колдовства.</p>
+
+    <div class="stats">
+      <div>Всего чар: <span id="total">0</span></div>
+      <div>Осталось: <span id="remaining">0</span></div>
+      <div>Завершено: <span id="done">0</span></div>
+    </div>
+
+    <div class="controls">
+      <input type="search" id="search" placeholder="Поиск по книге..." />
+      <select id="filter">
+        <option value="all">Все</option>
+        <option value="active">Активные</option>
+        <option value="done">Завершённые</option>
+        <option value="today">Только сегодня</option>
+      </select>
+      <select id="sort">
+        <option value="order">По порядку</option>
+        <option value="date">По дате</option>
+        <option value="priority">По силе чар</option>
+      </select>
+      <button id="undo">🔮 Отмотать время</button>
+      <button id="export-json">💾 Слить в JSON</button>
+      <button id="export-csv">📊 Слить в CSV</button>
+      <input type="file" id="import" accept=".json" />
+    </div>
+
+    <div class="row">
+      <input id="task-input" type="text" placeholder="Какое поручение наложить?" />
+      <select id="priority">
+        <option value="green">Травы</option>
+        <option value="yellow">Обряд</option>
+        <option value="red">Проклятие</option>
+      </select>
+      <input id="deadline" type="date" />
+      <input id="category-input" type="text" placeholder="Раздел книги (опц.)" />
+      <button id="add-btn">✨ Наложить</button>
+    </div>
+
+    <div id="empty" class="empty">Книга пуста. Самое время творить магию…</div>
+    <ul id="todo-list" hidden></ul>
+
+    <div class="bulk">
+      <button id="bulk-done">✅ Завершить выбранные</button>
+      <button id="bulk-delete">🔥 Сжечь выбранные</button>
+    </div>
+  
+    <hr style="margin:28px 0; border:1px solid rgba(224,184,79,.25);">
+
+    <h2 style="text-align:center;color:#e0b84f; margin:0 0 10px;">📖 Мудрости Яги</h2>
+    <p style="text-align:center;color:rgba(201,176,122,.95); margin:0 0 16px;">
+      Открой страницу книги: советы для головы и чаи для души.
+    </p>
+
+    <div class="yaga-tabs">
+      <button type="button" onclick="showTab('advice')">🪓 Советы</button>
+      <button type="button" onclick="showTab('tea')">🫖 Чаи</button>
+      <button type="button" onclick="randomAdvice()">🎲 Случайный совет</button>
+      <button type="button" onclick="randomTea()">🍵 Случайный чай</button>
+    </div>
+
+    <div id="yaga-content" class="yaga-content">
+      Нажми «🪓 Советы» или «🫖 Чаи». Или дай Яге выбрать за тебя.
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================
+    // 🧠 ЛОГИКА — 1:1 как в исходнике (без урезаний)
+    // =========================================
+
+    const list = document.getElementById('todo-list');
+    const input = document.getElementById('task-input');
+    const addBtn = document.getElementById('add-btn');
+    const prioritySelect = document.getElementById('priority');
+    const categoryInput = document.getElementById('category-input');
+    const deadlineInput = document.getElementById('deadline');
+    const filter = document.getElementById('filter');
+    const sort = document.getElementById('sort');
+    const search = document.getElementById('search');
+    const totalEl = document.getElementById('total');
+    const remainingEl = document.getElementById('remaining');
+    const doneEl = document.getElementById('done');
+    const undoBtn = document.getElementById('undo');
+    const bulkDone = document.getElementById('bulk-done');
+    const bulkDelete = document.getElementById('bulk-delete');
+    const exportJSON = document.getElementById('export-json');
+    const exportCSV = document.getElementById('export-csv');
+    const importInput = document.getElementById('import');
+    const empty = document.getElementById('empty');
+
+    let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+    let history = []; // для Undo
+
+    const saveTasks = () => localStorage.setItem('tasks', JSON.stringify(tasks));
+    const pushHistory = () => { history = [JSON.stringify(tasks)]; };
+
+    const generateId = () => 'task-' + Math.random().toString(36).substr(2,9);
+
+    function addTask() {
+      const text = input.value.trim();
+      if (!text) return;
+      const priority = prioritySelect.value;
+      const category = categoryInput.value.trim() || 'Общее';
+      const deadline = deadlineInput.value || null;
+
+      const newTask = { id: generateId(), text, done:false, pinned:false, priority, category, deadline, date: Date.now() };
+      pushHistory();
+      tasks.push(newTask);
+      saveTasks();
+      input.value = ''; categoryInput.value=''; deadlineInput.value='';
+      renderTasks();
+    }
+
+    function toggleDone(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) { pushHistory(); t.done = !t.done; saveTasks(); renderTasks(); }
+    }
+
+    function deleteTask(id) {
+      pushHistory();
+      tasks = tasks.filter(x => x.id !== id);
+      saveTasks(); renderTasks();
+    }
+
+    function pinTask(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) { pushHistory(); t.pinned = !t.pinned; saveTasks(); renderTasks(); }
+    }
+
+    function undo() {
+      if (history.length) {
+        tasks = JSON.parse(history.pop());
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function renderTasks() {
+      list.innerHTML = '';
+      const query = search.value.toLowerCase();
+      const f = filter.value;
+      const s = sort.value;
+      let view = tasks.filter(t => t.text.toLowerCase().includes(query));
+
+      const today = new Date().toISOString().slice(0,10);
+      if (f === 'active') view = view.filter(t => !t.done);
+      if (f === 'done') view = view.filter(t => t.done);
+      if (f === 'today') view = view.filter(t => t.deadline === today);
+
+      if (s === 'date') view.sort((a,b)=>a.date-b.date);
+      if (s === 'priority') {
+        const pr = {red:3,yellow:2,green:1};
+        view.sort((a,b)=>pr[b.priority]-pr[a.priority]);
+      }
+
+      // Закреплённые всегда сверху
+      view.sort((a,b)=>b.pinned - a.pinned);
+
+      if (!view.length) { empty.hidden=false; list.hidden=true; updateStats(); return; }
+      empty.hidden=true; list.hidden=false;
+
+      view.forEach(t=>{
+        const li=document.createElement('li');
+        li.dataset.id=t.id;
+        if(t.done) li.classList.add('done');
+        if(t.pinned) li.classList.add('pinned');
+
+        // Просрочка
+        if(t.deadline && new Date(t.deadline)<new Date() && !t.done)
+          li.classList.add('overdue');
+
+        const check=document.createElement('input');
+        check.type='checkbox';
+        check.className='check-btn';
+        check.addEventListener('change',()=>li.classList.toggle('selected'));
+
+        const dot=document.createElement('div');
+        dot.className=`priority-dot ${t.priority}`;
+
+        const span=document.createElement('span');
+        span.textContent=t.text+(t.deadline?` (до ${t.deadline})`:'');
+
+        span.addEventListener('click',()=>toggleDone(t.id));
+
+        const pin=document.createElement('button');
+        pin.className='pin-btn';
+        pin.textContent='📌';
+        pin.title='Прибить к двери';
+        pin.addEventListener('click',()=>pinTask(t.id));
+
+        const del=document.createElement('button');
+        del.className='delete-btn';
+        del.textContent='🔥';
+        del.title='Сжечь в печи';
+        del.addEventListener('click',()=>deleteTask(t.id));
+
+        li.append(check,dot,span,pin,del);
+        list.append(li);
+      });
+      updateStats();
+    }
+
+    function updateStats(){
+      const total=tasks.length;
+      const done=tasks.filter(t=>t.done).length;
+      const remaining=total-done;
+      totalEl.textContent=total; doneEl.textContent=done; remainingEl.textContent=remaining;
+    }
+
+    function bulkMark(){
+      const selected=[...list.querySelectorAll('.selected')].map(li=>li.dataset.id);
+      if(!selected.length)return;
+      pushHistory();
+      tasks.forEach(t=>{if(selected.includes(t.id))t.done=true;});
+      saveTasks(); renderTasks();
+    }
+    function bulkRemove(){
+      const selected=[...list.querySelectorAll('.selected')].map(li=>li.dataset.id);
+      if(!selected.length)return;
+      pushHistory();
+      tasks=tasks.filter(t=>!selected.includes(t.id));
+      saveTasks(); renderTasks();
+    }
+
+    function exportToJSON(){
+      const blob=new Blob([JSON.stringify(tasks,null,2)],{type:'application/json'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='yaga-tasks.json'; a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function exportToCSV(){
+      const header=['id','text','done','pinned','priority','category','deadline','date'];
+      const rows=tasks.map(t=>header.map(h=>`"${t[h]??''}"`).join(','));
+      const csv=[header.join(','),...rows].join('\n');
+      const blob=new Blob([csv],{type:'text/csv'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='yaga-tasks.csv'; a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    importInput.addEventListener('change',e=>{
+      const f=e.target.files[0]; if(!f)return;
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const data=JSON.parse(r.result);
+          if(Array.isArray(data)){
+            pushHistory();
+            tasks=data; saveTasks(); renderTasks();
+          }
+        }catch{alert('Ошибка импорта');}
+      };
+      r.readAsText(f);
+    });
+
+    // Горячие клавиши
+    document.addEventListener('keydown',e=>{
+      if(e.ctrlKey&&e.key==='z')undo();
+      if(e.ctrlKey&&e.key==='a'){e.preventDefault();[...list.children].forEach(li=>li.classList.toggle('selected')); }
+      if(e.ctrlKey&&e.key==='Enter')addTask();
+    });
+
+    addBtn.onclick=addTask;
+    undoBtn.onclick=undo;
+    bulkDone.onclick=bulkMark;
+    bulkDelete.onclick=bulkRemove;
+    exportJSON.onclick=exportToJSON;
+    exportCSV.onclick=exportToCSV;
+    search.oninput=renderTasks;
+    filter.onchange=renderTasks;
+    sort.onchange=renderTasks;
+
+    
+    // =========================================
+    // 📖 МУДРОСТИ ЯГИ — Советы и Чаи (встроено)
+    // =========================================
+    const adviceList = ['Настоящее желание — не список целей, а жар внутри.', 'Если «хочу» есть — ты жива. Прятать «хочу» = тухнуть.', 'Выпиши 5 запретных желаний: не «правильных», а настоящих.', 'Выбери одно желание и скажи: «Это моё. Оно делает меня живой.»', 'Сделай к нему один маленький, но реальный шаг.', 'Страх — не враг: он звонок к важному.', 'Ведьма не бежит от страха — входит в него осознанно.', 'Спроси: «Если бы не боялась — что бы сделала первым делом?»', 'Страх — не стоп, а стрелка: показывает, где твоя жизнь.', 'Запиши 3 страха прямо сейчас.', 'Напротив каждого: «А если бы не боялась — что бы сделала?»', 'К каждому страху добавь шаг «на 1% ближе» уже сегодня.', 'Там, где страшно, часто спрятано твоё настоящее «хочу».', '«Нет энергии» часто значит: ты не двигаешься.', 'Энергия рождается в действии, а не в ожидании.', 'Закрой кран «а что скажут люди?» — он пьёт твою силу.', 'Закрой кран «жвачка прошлого» — вечные «а если бы».', 'Закрой кран «катастрофы будущего» в голове.', 'Закрой кран контроля чужой жизни: спасательство и обиды.', 'Закрой кран самобичевания: «недостаточно хороша».', 'Хочешь силу — закрывай краники и шевелись.', 'Не жди вдохновения. Разжигай сама.', 'Убери «зеркало», которое шепчет гадости (самопроклятие).', 'Ты не сломалась — ты устала и пережила слишком много.', 'Самообзывания утром — не разум, а проклятие на себя.', 'Сказки «будь лучше» — не для ведьм: ведьма = настоящая.', 'Ведьма — это женщина, которая больше не просит разрешения.', 'Тебя учили «будь хорошей», чтобы было удобно — не тебе.', 'Маски и угождение часто растут из «я плохая».', '«Просто будь собой» — ловушка, если ты всю жизнь в ролях.', '«Быть собой» — это раскопки, а не лозунг на кружке.', 'Выбери роль, которая душит (удобная/спасательница/молчу) — и неделю без неё.', 'Лови моменты фальши «чтобы понравиться» — и записывай.', 'Собирай пазл «своего»: что реально нравится — это кирпичи личности.', 'Честность с собой начинается с называния вещей своими именами.', 'Спроси: где я сегодня назвала правду и почувствовала силу?', 'Спроси: где я вру себе по инерции?', 'Спроси: какой одной правде я скажу «да» сегодня?', 'Учись говорить «нет»: твоё «нет» оживляет твоё «да».', 'Спроси: где я не сказала «нет», хотя надо было?', 'Спроси: что пообещала — и теперь предаю себя?', 'Спроси: какой один отказ озвучу ясно и без оправданий?', 'Злость — не монстр, а сигнал границ.', 'Спроси: кого/что я терплю в ущерб себе?', 'Спроси: где я подавила себя, чтобы казаться «доброй»?', 'Спроси: как выразить злость без разрушения, но с ясностью?', 'В словах тоже яд: отследи, чем ты себя отравляешь речью.', 'Спроси: что я сказала себе лишнего?', 'Спроси: где промолчала, хотя душа просила слова?', 'Записывай рукой: слово — это действие.'];
+    const teaList = ['Чай «на честность с собой» — полынь/корица/валериана.', 'Чай «на честную злость» — шалфей/зверобой/имбирь.', 'Чай «на пробуждение желания» — кардамон/роза/имбирь.', 'Чай «на очищение речи» — мята/шалфей/лимон.', 'Чай «на очищение от старых ран» — шалфей/зверобой/крапива.', 'Тёплый ритуал «Сама себе забота» — ромашка/мята/мёд.', 'Отвар «Я есть. Я вижу себя» — лист чёрной смородины/зверобой/мёд.'];
+
+    function showTab(type) {
+      const container = document.getElementById('yaga-content');
+      if (!container) return;
+
+      // перезапуск анимации
+      container.style.animation = 'none';
+      // reflow
+      void container.offsetHeight;
+      container.style.animation = '';
+
+      container.innerHTML = '';
+      const list = (type === 'advice') ? adviceList : teaList;
+
+      list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'yaga-item';
+        div.textContent = '• ' + item;
+        container.appendChild(div);
+      });
+    }
+
+    function randomAdvice() {
+      const container = document.getElementById('yaga-content');
+      if (!container) return;
+      const random = adviceList[Math.floor(Math.random() * adviceList.length)];
+      container.innerHTML = '<strong>🪓 Совет:</strong><br><br>' + random;
+    }
+
+    function randomTea() {
+      const container = document.getElementById('yaga-content');
+      if (!container) return;
+      const random = teaList[Math.floor(Math.random() * teaList.length)];
+      container.innerHTML = '<strong>🫖 Чай:</strong><br><br>' + random;
+    }
+
+    renderTasks();
+  </script>
+
+<script>
+  // PWA: регистрация Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    });
+  }
+</script>
+
+</body>
+</html>
